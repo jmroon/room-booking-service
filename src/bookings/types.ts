@@ -1,4 +1,4 @@
-export type BookingStatus = "confirmed" | "cancelled";
+export type BookingStatus = "confirmed" | "cancelled" | "rescheduled";
 
 export interface Booking {
   id: string;
@@ -10,6 +10,8 @@ export interface Booking {
   status: BookingStatus;
   createdAt: Date;
   cancelledAt: Date | null;
+  /** The booking this one replaced, if it was created by a reschedule. */
+  rescheduledFrom: string | null;
 }
 
 export interface NewBooking {
@@ -18,4 +20,5 @@ export interface NewBooking {
   title: string;
   startsAt: Date;
   endsAt: Date;
+  rescheduledFrom?: string;
 }

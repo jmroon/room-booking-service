@@ -29,6 +29,61 @@ export async function createBooking(input: NewBooking, now = new Date()): Promis
   });
 }
 
+export interface RescheduleBookingInput {
+  bookingId: string;
+  userId: string;
+  roomId?: string;
+  startsAt?: Date;
+  endsAt?: Date;
+}
+
+/**
+ * Moves a booking to a new time, a new room, or both.
+ *
+ * The original booking is kept for history with status `rescheduled`. A new booking
+ * is created in the new slot and points back to the original through `rescheduledFrom`.
+ * Throws ConflictError if the new slot is already taken.
+ */
+export async function rescheduleBooking(
+  input: RescheduleBookingInput,
+  now = new Date(),
+): Promise<Booking> {
+  return withTransaction(async (tx) => {
+    // Load the booking that is being rescheduled
+    const existing = await repo.findById(tx, input.bookingId);
+    if (!existing) throw new NotFoundError("booking not found");
+
+    // Anything the caller did not send keeps its current value
+    const roomId = input.roomId ?? existing.roomId;
+    const startsAt = input.startsAt ?? existing.startsAt;
+    const endsAt = input.endsAt ?? existing.endsAt;
+    validateSlot(startsAt, endsAt, now);
+
+    // Take the same room lock as createBooking so the overlap check is safe
+    // under concurrent requests.
+    await repo.lockRoom(tx, existing.roomId);
+
+    // The booking must not conflict with itself, so exclude it from the check
+    const conflicts = await repo.findOverlapping(tx, roomId, startsAt, endsAt, existing.id);
+    if (conflicts.length > 0) {
+      throw new ConflictError("Room is already booked for the requested time");
+    }
+
+    await repo.markRescheduled(tx, existing.id);
+    const nb = await repo.insert(tx, {
+      roomId,
+      userId: input.userId,
+      title: existing.title,
+      startsAt,
+      endsAt,
+      rescheduledFrom: existing.id,
+    });
+
+    console.log("rescheduled booking", existing.id, "->", nb.id);
+    return nb;
+  });
+}
+
 /** Cancels a booking and frees its slot. Only the user who made the booking can cancel it. */
 export async function cancelBooking(bookingId: string, userId: string): Promise<Booking> {
   const booking = await repo.findById(pool, bookingId);
