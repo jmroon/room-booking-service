@@ -1,4 +1,4 @@
-export type BookingStatus = "confirmed" | "cancelled";
+export type BookingStatus = "confirmed" | "cancelled" | "rescheduled";
 
 export interface Booking {
   id: string;
