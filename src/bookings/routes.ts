@@ -1,6 +1,11 @@
 import { Router } from "express";
 import { requireUser } from "../auth";
-import { bookingParams, createBookingSchema, roomParams, windowQuery } from "./schemas";
+import {
+  bookingParams,
+  createBookingSchema,
+  roomParams,
+  windowQuery,
+} from "./schemas";
 import * as service from "./service";
 
 export const bookingRoutes = Router();

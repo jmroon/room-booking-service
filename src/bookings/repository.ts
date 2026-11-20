@@ -78,6 +78,19 @@ export async function findById(db: Db, id: string): Promise<Booking | null> {
   return row ? toBooking(row) : null;
 }
 
+/**
+ * Like findById, but also locks the booking row until the surrounding transaction ends.
+ * Use it before changing a booking, so two requests cannot change the same booking at once.
+ */
+export async function findByIdForUpdate(tx: Db, id: string): Promise<Booking | null> {
+  const result = await tx.query<BookingRow>(
+    `SELECT ${COLUMNS} FROM bookings WHERE id = $1 FOR UPDATE`,
+    [id],
+  );
+  const row = result.rows[0];
+  return row ? toBooking(row) : null;
+}
+
 export async function markCancelled(db: Db, id: string): Promise<Booking> {
   const result = await db.query<BookingRow>(
     `UPDATE bookings

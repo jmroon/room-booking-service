@@ -23,6 +23,18 @@ Timestamps are ISO 8601 with an offset, for example `2030-01-07T09:00:00Z`.
 - Only the person who made a booking can cancel it.
 - Cancelled bookings are kept for history and never block a slot.
 
+## Reading the code
+
+- Requests go route, then service, then repository. `src/bookings/service.ts` holds the rules.
+- Routes validate every id and request body with zod before calling the service, and
+  `requireUser` returns the id of the signed-in user.
+- `withTransaction(fn)` runs `fn` in one database transaction. It commits when `fn` returns
+  and rolls everything back if `fn` throws.
+- `lockRoom` and `findByIdForUpdate` lock one row until that transaction ends. A second
+  request that wants the same row waits there, then carries on from the next line.
+- In SQL strings, `$1`, `$2` and so on are parameters, filled from the array that follows.
+- A new booking gets status `confirmed` from the column default.
+
 ## Development
 
 ```sh

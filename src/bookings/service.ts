@@ -31,14 +31,16 @@ export async function createBooking(input: NewBooking, now = new Date()): Promis
 
 /** Cancels a booking and frees its slot. Only the user who made the booking can cancel it. */
 export async function cancelBooking(bookingId: string, userId: string): Promise<Booking> {
-  const booking = await repo.findById(pool, bookingId);
-  if (!booking) throw new NotFoundError("booking not found");
-  if (booking.userId !== userId) {
-    throw new ForbiddenError("only the person who made a booking can cancel it");
-  }
-  if (booking.status === "cancelled") return booking;
+  return withTransaction(async (tx) => {
+    const booking = await repo.findByIdForUpdate(tx, bookingId);
+    if (!booking) throw new NotFoundError("booking not found");
+    if (booking.userId !== userId) {
+      throw new ForbiddenError("only the person who made a booking can cancel it");
+    }
+    if (booking.status === "cancelled") return booking;
 
-  return repo.markCancelled(pool, bookingId);
+    return repo.markCancelled(tx, bookingId);
+  });
 }
 
 /** Returns the room's bookings that fall inside the window, earliest first. */
