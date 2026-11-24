@@ -13,4 +13,10 @@ export const createBookingSchema = z.object({
   endsAt: instant,
 });
 
+export const rescheduleBookingSchema = z.object({
+  roomId: z.uuid().optional(),
+  startsAt: instant.optional(),
+  endsAt: instant.optional(),
+});
+
 export const windowQuery = z.object({ from: instant, to: instant });
